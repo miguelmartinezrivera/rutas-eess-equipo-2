@@ -17,10 +17,16 @@
 </section>
 <p id="estado-conexion" class="estado-conexion" role="status"></p>
 <p id="estado-jornada" class="estado-conexion" role="status"></p>
-<aside class="guia-osmand" aria-label="Uso de OsmAnd">
-<strong>Navegación sin señal con OsmAnd</strong>
-<p>Antes de salir, guarda la jornada, descarga el mapa de la zona en OsmAnd e importa los GPX disponibles. En carretera, abre el recorrido importado en OsmAnd y elige «Seguir recorrido».</p>
-<p>La web guarda las visitas, sus fichas de detalle y los GPX. OsmAnd proporciona el mapa y la navegación.</p>
+<aside class="guia-osmand" aria-labelledby="titulo-plan">
+<h2 id="titulo-plan">Plan sin conexión y navegación con OsmAnd</h2>
+<p>Guarda las 15 jornadas y sus fichas. En OsmAnd, descarga el mapa que cubra los caminos entre los establecimientos y los posibles puntos de partida. Importa el GPX de destinos antes de salir.</p>
+<div class="acciones-jornada">
+<button id="guardar-plan" class="primario" type="button" hidden>Guardar plan sin conexión</button>
+<a id="descargar-destinos" class="secundario enlace-gpx" href="/gpx/destinos-equipo-2.gpx" download>Descargar los 25 destinos para OsmAnd</a>
+<span id="indicador-plan" class="jornada-guardada" role="status" hidden>Plan guardado sin conexión</span>
+</div>
+<p id="estado-plan" class="estado-plan" role="status"></p>
+<p>Para calcular una ruta nueva, selecciona el destino importado en OsmAnd y usa «Mi ubicación» como origen. Para seguir un trazado fijo, abre el GPX de ese tramo y elige «Seguir recorrido».</p>
 </aside>
 <p id="resultado" role="status"></p>
 <div id="rutas"></div>
@@ -29,6 +35,7 @@
 <div class="dialog-head"><p id="contexto"></p><form method="dialog"><button class="close" aria-label="Cerrar detalle" autofocus>×</button></form></div>
 <h2 id="titulo-detalle"></h2>
 <dl id="datos"></dl>
+<div id="navegacion-osmand" class="guia-osmand"></div>
 </dialog>
 <dialog id="dialogo-campo" aria-labelledby="titulo-campo">
 <div class="dialog-head"><h2 id="titulo-campo"></h2><form method="dialog"><button class="close" aria-label="Cerrar levantamiento">×</button></form></div>

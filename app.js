@@ -1,6 +1,7 @@
 import { abrirConsolidado, abrirLevantamiento, guardarArchivo, iconoEquipo, textoAvance } from './levantamiento.js';
 import { jornadas } from './jornadas.js';
-import { comprobarConexion, guardarJornada, leerJornadasGuardadas, registrarServicio } from './sin-conexion.js';
+import { archivoDestinos, comprobarConexion, guardarJornada, guardarPlan, leerJornadasGuardadas, leerPlanGuardado,
+  registrarServicio } from './sin-conexion.js';
 
 const provincia = document.querySelector('#provincia');
 const dia = document.querySelector('#dia');
@@ -11,9 +12,15 @@ const formatoDia = numero => String(numero).padStart(2, '0');
 const jornadaDirecta = Number(new URLSearchParams(location.search).get('jornada'));
 const estadoConexion = document.querySelector('#estado-conexion');
 const estadoJornada = document.querySelector('#estado-jornada');
+const estadoPlan = document.querySelector('#estado-plan');
+const botonPlan = document.querySelector('#guardar-plan');
+const indicadorPlan = document.querySelector('#indicador-plan');
+const enlaceDestinos = document.querySelector('#descargar-destinos');
 const compatible = 'serviceWorker' in navigator && 'caches' in globalThis;
 const guardando = new Set();
 let guardadas = new Map();
+let planGuardado = null;
+let guardandoPlan = false;
 let sinConexion = !navigator.onLine;
 
 function elemento(etiqueta, texto, clase) {
@@ -44,6 +51,51 @@ function actualizarDias() {
   if (dias.has(Number(anterior))) dia.value = anterior;
 }
 
+function descargarDestinos(evento) {
+  if (!sinConexion) return;
+  evento.preventDefault();
+  if (planGuardado) {
+    guardarArchivo(new Blob([planGuardado.destinos], { type: 'application/gpx+xml' }), archivoDestinos.split('/').at(-1));
+  }
+}
+
+function prepararDestino(visita) {
+  const panel = document.querySelector('#navegacion-osmand');
+  const coordenadas = elemento('input');
+  coordenadas.value = visita.gps;
+  coordenadas.readOnly = true;
+  const etiqueta = elemento('label', 'Coordenadas del destino');
+  etiqueta.append(coordenadas);
+  const estado = elemento('p', '', 'estado-plan');
+  estado.setAttribute('role', 'status');
+  const copiar = elemento('button', 'Copiar coordenadas', 'secundario');
+  copiar.type = 'button';
+  copiar.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(coordenadas.value);
+      estado.textContent = 'Coordenadas copiadas.';
+    } catch {
+      coordenadas.focus();
+      coordenadas.select();
+      estado.textContent = 'Copia las coordenadas seleccionadas desde el menú del navegador.';
+    }
+  });
+  const guia = elemento('details', '', 'instrucciones-destino');
+  guia.append(elemento('summary', 'Navegar con OsmAnd'),
+    elemento('p', 'Importa el GPX desde Descargas o Archivos con OsmAnd. En «Mis lugares → Favoritos», elige «' +
+      visita.nombre + '» como destino y deja «Mi ubicación» como origen. También puedes buscar por las coordenadas copiadas.'));
+  if (!sinConexion || planGuardado) {
+    const enlace = elemento('a', 'Descargar los 25 destinos para OsmAnd', 'secundario enlace-gpx');
+    enlace.href = '/' + archivoDestinos;
+    enlace.download = archivoDestinos.split('/').at(-1);
+    enlace.addEventListener('click', descargarDestinos);
+    guia.append(enlace);
+  }
+  const acciones = elemento('div', '', 'acciones-jornada');
+  acciones.append(copiar);
+  panel.replaceChildren(etiqueta, acciones, estado, guia);
+}
+
 function mostrarDetalle(visita) {
   document.querySelector('#contexto').textContent = visita.provincia + ' · Día ' + formatoDia(visita.dia);
   document.querySelector('#titulo-detalle').textContent = visita.nombre;
@@ -62,6 +114,7 @@ function mostrarDetalle(visita) {
     campo.append(elemento('dt', nombre), elemento('dd', valor || 'Por confirmar'));
     datos.append(campo);
   }
+  prepararDestino(visita);
   detalle.showModal();
 }
 
@@ -104,13 +157,32 @@ async function guardarEnDispositivo(jornada) {
   renderizar();
   try {
     await guardarJornada(jornada);
-    guardadas = await leerJornadasGuardadas();
+    guardadas = await leerJornadasGuardadas(planGuardado);
     if (!guardadas.has(jornada.dia)) throw new Error('No se encontró la copia guardada en el dispositivo.');
     estadoJornada.textContent = 'Jornada guardada · Día ' + formatoDia(jornada.dia) + '.';
   } catch (error) {
     estadoJornada.textContent = 'Día ' + formatoDia(jornada.dia) + ' · ' + error.message + ' Puedes reintentar.';
   } finally {
     guardando.delete(jornada.dia);
+    renderizar();
+  }
+}
+
+async function guardarPlanCompleto() {
+  guardandoPlan = true;
+  estadoPlan.textContent = 'Guardando las 15 jornadas y el GPX de destinos…';
+  renderizar();
+  try {
+    await guardarPlan(jornadas);
+    const plan = await leerPlanGuardado();
+    if (!plan) throw new Error('No se encontró la copia en el dispositivo.');
+    guardadas = await leerJornadasGuardadas(plan);
+    planGuardado = plan;
+    estadoPlan.textContent = '';
+  } catch (error) {
+    estadoPlan.textContent = error.message + ' Puedes reintentar.';
+  } finally {
+    guardandoPlan = false;
     renderizar();
   }
 }
@@ -131,7 +203,7 @@ function listaTramos(jornada) {
     if (tramo.archivo) {
       const texto = tramo.estado === 'validada' ? 'Traza validada' : 'Trazado propuesto · Pendiente de validación en campo';
       item.append(elemento('p', texto), elemento('p', 'Fuente: ' + tramo.fuente));
-      const descargar = elemento('a', 'Descargar ruta GPX', 'secundario enlace-gpx');
+      const descargar = elemento('a', 'Descargar trazado GPX', 'secundario enlace-gpx');
       descargar.href = '/' + tramo.archivo + '?jornada=' + jornada.dia + (sinConexion ? '&guardada=1' : '');
       descargar.download = tramo.archivo.split('/').at(-1);
       const xml = jornada.gpx?.[tramo.archivo];
@@ -141,7 +213,7 @@ function listaTramos(jornada) {
       });
       item.append(descargar);
     } else {
-      item.append(elemento('p', 'Ruta por validar', 'ruta-pendiente'));
+      item.append(elemento('p', 'Trazado pendiente', 'ruta-pendiente'));
     }
     lista.append(item);
   }
@@ -162,7 +234,7 @@ function seccionJornada(jornada) {
     enlace.setAttribute('aria-label', 'Ver jornada del día ' + numero);
     acciones.append(enlace);
   }
-  if (!sinConexion && compatible) {
+  if (!sinConexion && compatible && !planGuardado && !guardandoPlan) {
     const ocupada = guardando.has(jornada.dia);
     const guardar = elemento('button', ocupada ? 'Guardando…' :
       guardada ? 'Actualizar copia sin conexión' : 'Guardar jornada sin conexión', 'secundario');
@@ -180,7 +252,14 @@ function renderizar() {
   const visibles = jornadasDisponibles().filter(j => (!provincia.value || j.provincias.includes(provincia.value)) &&
     (!filtroDia || j.dia === filtroDia));
   const total = visibles.reduce((suma, j) => suma + j.visitas.length, 0);
-  estadoConexion.textContent = sinConexion ? 'Sin conexión. Se muestran las jornadas guardadas en este dispositivo.' :
+  botonPlan.hidden = sinConexion || !compatible;
+  botonPlan.disabled = guardandoPlan;
+  botonPlan.textContent = guardandoPlan ? 'Guardando plan…' : planGuardado ? 'Actualizar plan sin conexión' : 'Guardar plan sin conexión';
+  indicadorPlan.hidden = !planGuardado;
+  enlaceDestinos.hidden = sinConexion && !planGuardado;
+  enlaceDestinos.href = '/' + archivoDestinos;
+  estadoConexion.textContent = sinConexion ? (planGuardado ? 'Sin conexión. Puedes consultar las 15 jornadas guardadas.' :
+    'Sin conexión. Si falta el plan completo, vuelve a guardarlo cuando tengas internet.') :
     compatible ? '' : 'Para guardar jornadas, abre esta web por HTTPS en un navegador compatible.';
   document.querySelector('#resultado').textContent = !visibles.length && sinConexion ?
     'No hay jornadas guardadas para esta selección.' : total + (total === 1 ? ' establecimiento' : ' establecimientos');
@@ -194,9 +273,11 @@ async function actualizarConexion() {
   if (turno !== comprobacion) return;
   sinConexion = !conectado;
   try {
-    const locales = await leerJornadasGuardadas();
+    const plan = await leerPlanGuardado();
+    const locales = await leerJornadasGuardadas(plan);
     if (turno !== comprobacion) return;
     guardadas = locales;
+    planGuardado = plan;
   } catch {
     estadoJornada.textContent = 'No se pudo leer el almacenamiento de jornadas de este navegador.';
   }
@@ -206,6 +287,8 @@ async function actualizarConexion() {
 
 provincia.addEventListener('change', () => { actualizarDias(); renderizar(); });
 dia.addEventListener('change', renderizar);
+botonPlan.addEventListener('click', guardarPlanCompleto);
+enlaceDestinos.addEventListener('click', descargarDestinos);
 document.addEventListener('avance-equipo', renderizar);
 window.addEventListener('online', actualizarConexion);
 window.addEventListener('offline', actualizarConexion);

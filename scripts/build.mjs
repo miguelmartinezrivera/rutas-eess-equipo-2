@@ -1,21 +1,23 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
-import { DOMParser } from '@xmldom/xmldom';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { DOMImplementation, DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { build } from 'esbuild';
 import { jornadas, trazas } from '../jornadas.js';
+import { archivoDestinos } from '../sin-conexion.js';
 
 const estaticos = ['index.html', 'estilos.css', 'datos.js', 'app.js', 'levantamiento.js', 'campos.js',
   'jornadas.js', 'sin-conexion.js'];
 const archivosWeb = [...estaticos, 'ficha-react.js'];
 const archivosGpx = [...new Set(trazas.map(traza => 'gpx/' + traza.archivo))];
-export const publicFiles = [...archivosWeb, ...archivosGpx, 'sw.js'];
+export const publicFiles = [...archivosWeb, ...archivosGpx, archivoDestinos, 'sw.js'];
 
 const tramos = jornadas.flatMap(jornada => jornada.tramos);
 const asignados = new Set();
 for (const { origen, destino, archivo, fuente, estado } of trazas) {
   const tramo = origen + ':' + destino;
   if (!tramos.some(t => t.origen === origen && t.destino === destino) || asignados.has(tramo) ||
-      !/^[a-z0-9-]+\.gpx$/.test(archivo) || typeof fuente !== 'string' || !fuente.trim() ||
+      !/^[a-z0-9-]+\.gpx$/.test(archivo) || 'gpx/' + archivo === archivoDestinos ||
+      typeof fuente !== 'string' || !fuente.trim() ||
       !['propuesta', 'validada'].includes(estado)) {
     throw new Error('Revisa la configuración de la traza ' + tramo + '.');
   }
@@ -41,10 +43,38 @@ for (const archivo of archivosGpx) {
   }
 }
 
-await mkdir('dist', { recursive: true });
-if (archivosGpx.length) await mkdir('dist/gpx', { recursive: true });
+const gpxNs = 'http://www.topografix.com/GPX/1/1';
+const destinos = new DOMImplementation().createDocument(gpxNs, 'gpx');
+const raiz = destinos.documentElement;
+raiz.setAttribute('version', '1.1');
+raiz.setAttribute('creator', 'Equipo 2 de Trujillo');
+for (const visita of jornadas.flatMap(jornada => jornada.visitas)) {
+  const [lat, lon] = visita.gps.split(',').map(coordenada => coordenada.trim());
+  if (!lat || !lon || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)) ||
+      Math.abs(Number(lat)) > 90 || Math.abs(Number(lon)) > 180) {
+    throw new Error('Coordenadas inválidas para ' + visita.nombre + '.');
+  }
+  const punto = destinos.createElementNS(gpxNs, 'wpt');
+  punto.setAttribute('lat', lat);
+  punto.setAttribute('lon', lon);
+  const campos = [
+    ['name', visita.nombre],
+    ['desc', 'Día ' + String(visita.dia).padStart(2, '0') + ' · ' + visita.provincia + ' · RENIPRESS ' + visita.codigo],
+    ['type', 'Equipo 2 de Trujillo']
+  ];
+  for (const [nombre, valor] of campos) {
+    const campo = destinos.createElementNS(gpxNs, nombre);
+    campo.textContent = valor;
+    punto.appendChild(campo);
+  }
+  raiz.appendChild(punto);
+}
+const gpxDestinos = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(destinos);
+
+await mkdir('dist/gpx', { recursive: true });
 await Promise.all([
   ...[...estaticos, ...archivosGpx].map(file => copyFile(file, `dist/${file}`)),
+  writeFile('dist/' + archivoDestinos, gpxDestinos),
   build({
     entryPoints: ['ficha-react.jsx'],
     outfile: 'dist/ficha-react.js',
@@ -56,7 +86,7 @@ await Promise.all([
 ]);
 
 const hash = createHash('sha256');
-for (const archivo of [...archivosWeb, ...archivosGpx]) hash.update(await readFile('dist/' + archivo));
+for (const archivo of [...archivosWeb, ...archivosGpx, archivoDestinos]) hash.update(await readFile('dist/' + archivo));
 hash.update(await readFile('sw.js'));
 await build({
   entryPoints: ['sw.js'],

@@ -17,6 +17,14 @@ select{display:block;width:100%;margin-top:.3rem;background:white;border:1px sol
 .estado-conexion,.guia-osmand,.tramos-jornada{border-radius:.65rem;padding:.7rem .85rem;background:#edf4fc}
 .estado-conexion{font-size:.9rem}
 .guia-osmand{margin:.85rem 0;color:#214970;font-size:.875rem}
+.guia-osmand h2{margin:0;font-size:1rem}
+.guia-osmand .acciones-jornada{margin:.65rem 0 0}
+.guia-osmand [hidden],.estado-plan:empty{display:none}
+.instrucciones-destino summary{cursor:pointer;color:#174e8b;font-weight:700;padding:.65rem 0}
+.instrucciones-destino .enlace-gpx{margin-top:.6rem}
+#navegacion-osmand label{display:block;font-weight:700}
+#navegacion-osmand input{display:block;width:100%;min-height:44px;margin-top:.3rem;padding:.45rem;
+  border:1px solid #a7b9cd;border-radius:.5rem;font:inherit;font-size:1rem;color:#13283d;background:white}
 .guia-osmand p,.tramos-jornada p{margin:.35rem 0 0}
 .volver-jornadas{color:#174e8b;font-weight:700}
 .jornada{border-top:1px solid #c8d9ed;padding-top:.6rem}

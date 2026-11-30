@@ -1,4 +1,4 @@
-import { cacheJornadas, leerJornadasGuardadas, solicitudJornada } from './sin-conexion.js';
+import { archivoDestinos, cacheJornadas, leerJornadasGuardadas, leerPlanGuardado, solicitudJornada, solicitudPlan } from './sin-conexion.js';
 
 const prefijoWeb = 'eess-web-';
 const cacheWeb = prefijoWeb + VERSION_WEB;
@@ -25,33 +25,64 @@ self.addEventListener('activate', evento => {
   })());
 });
 
-async function guardar(jornada) {
+async function prepararGuardado() {
   await prepararWeb();
   const conexion = await fetch('/', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!conexion.ok || !conexion.headers.get('content-type')?.includes('text/html')) throw new Error('Vuelve a intentarlo con conexión.');
+}
+
+async function obtenerGpx(archivo) {
+  const respuesta = await fetch('/' + archivo, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
+  if (!respuesta.ok) throw new Error('No se pudo guardar ' + archivo.split('/').at(-1) + '.');
+  return respuesta.text();
+}
+
+async function descargarJornada(jornada) {
   const archivosGpx = await Promise.all(jornada.tramos.filter(tramo => tramo.archivo).map(async ({ archivo }) => {
-    const respuesta = await fetch('/' + archivo, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
-    if (!respuesta.ok) throw new Error('No se pudo guardar la ruta ' + archivo.split('/').at(-1) + '.');
-    const xml = await respuesta.text();
+    const xml = await obtenerGpx(archivo);
     if (!/<(?:\w+:)?gpx\b/.test(xml) || !/<(?:\w+:)?trk\b/.test(xml)) {
       throw new Error('El GPX de esta jornada no contiene una traza válida.');
     }
     return [archivo, xml];
   }));
+  return { ...jornada, gpx: Object.fromEntries(archivosGpx) };
+}
+
+async function guardarDatos(solicitud, datos) {
   const cache = await caches.open(cacheJornadas);
-  const datos = { ...jornada, gpx: Object.fromEntries(archivosGpx) };
-  await cache.put(solicitudJornada(jornada.dia), new Response(JSON.stringify(datos), {
+  await cache.put(solicitud, new Response(JSON.stringify(datos), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' }
   }));
 }
 
+async function guardarPlan(jornadas) {
+  await prepararGuardado();
+  const [destinos, copias] = await Promise.all([
+    obtenerGpx(archivoDestinos),
+    Promise.all(jornadas.map(descargarJornada))
+  ]);
+  const puntos = destinos.match(/<(?:\w+:)?wpt\s/g) ?? [];
+  if (!/<(?:\w+:)?gpx\b/.test(destinos) || puntos.length !== 25 || copias.length !== 15 ||
+      copias.reduce((total, jornada) => total + jornada.visitas.length, 0) !== puntos.length) {
+    throw new Error('El plan o el GPX de destinos está incompleto.');
+  }
+  await guardarDatos(solicitudPlan(), { jornadas: copias, destinos });
+}
+
+async function guardarJornada(jornada) {
+  await prepararGuardado();
+  await guardarDatos(solicitudJornada(jornada.dia), await descargarJornada(jornada));
+}
+
 self.addEventListener('message', evento => {
-  const { accion, jornada } = evento.data ?? {};
-  if (accion !== 'guardar-jornada' || !evento.ports[0]) return;
+  const { accion, jornada, jornadas } = evento.data ?? {};
+  if (!['guardar-jornada', 'guardar-plan'].includes(accion) || !evento.ports[0]) return;
   const canal = evento.ports[0];
-  evento.waitUntil(guardar(jornada).then(
+  const esPlan = accion === 'guardar-plan';
+  const guardado = esPlan ? guardarPlan(jornadas) : guardarJornada(jornada);
+  evento.waitUntil(guardado.then(
     () => canal.postMessage({ guardada: true }),
-    error => canal.postMessage({ error: 'No se pudo guardar la jornada. ' + error.message })
+    error => canal.postMessage({ error: 'No se pudo guardar ' + (esPlan ? 'el plan. ' : 'la jornada. ') + error.message })
   ));
 });
 
@@ -69,8 +100,9 @@ async function descargarGpx(ruta, solicitud, dia, usarGuardada) {
       // Si se perdió la señal, intenta con la copia guardada.
     }
   }
-  const guardadas = await leerJornadasGuardadas();
-  const xml = guardadas.get(dia)?.gpx?.[ruta];
+  const plan = await leerPlanGuardado();
+  const xml = ruta === archivoDestinos ? plan?.destinos :
+    (await leerJornadasGuardadas(plan)).get(dia)?.gpx?.[ruta];
   if (xml) return new Response(xml, { headers: {
     'Content-Type': 'application/gpx+xml; charset=utf-8',
     'Content-Disposition': 'attachment; filename="' + ruta.split('/').at(-1) + '"'

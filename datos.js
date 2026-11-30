@@ -1,7 +1,7 @@
 export const visitas = [
   {
     "codigo": "00005349",
-    "nombre": "HOSPITAL DE APOYO LEONCIO PRADO",
+    "nombre": "Hospital de Apoyo Leoncio Prado",
     "categoria": "II-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -18,7 +18,7 @@ export const visitas = [
   },
   {
     "codigo": "00029010",
-    "nombre": "PALLAR ALTO",
+    "nombre": "Pallar Alto",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -35,7 +35,7 @@ export const visitas = [
   },
   {
     "codigo": "00005350",
-    "nombre": "CHOQUIZONGUILLO",
+    "nombre": "Choquizonguillo",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -52,7 +52,7 @@ export const visitas = [
   },
   {
     "codigo": "00005351",
-    "nombre": "PUENTE PIEDRA",
+    "nombre": "Puente Piedra",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -69,7 +69,7 @@ export const visitas = [
   },
   {
     "codigo": "00035708",
-    "nombre": "CARABAMBA",
+    "nombre": "Carabamba",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -86,7 +86,7 @@ export const visitas = [
   },
   {
     "codigo": "00019765",
-    "nombre": "24 DE JUNIO",
+    "nombre": "24 de Junio",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -103,7 +103,7 @@ export const visitas = [
   },
   {
     "codigo": "00005359",
-    "nombre": "SANAGORAN",
+    "nombre": "Sanagorán",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -120,7 +120,7 @@ export const visitas = [
   },
   {
     "codigo": "00039218",
-    "nombre": "PUESTO DE SALUD MALCACHUGO",
+    "nombre": "Puesto de Salud Malcachugo",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -137,7 +137,7 @@ export const visitas = [
   },
   {
     "codigo": "00005360",
-    "nombre": "VENTANAS",
+    "nombre": "Ventanas",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Sánchez Carrión",
@@ -154,7 +154,7 @@ export const visitas = [
   },
   {
     "codigo": "00017340",
-    "nombre": "JOSE CARLOS MARIATEGUI",
+    "nombre": "José Carlos Mariátegui",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -171,7 +171,7 @@ export const visitas = [
   },
   {
     "codigo": "00005342",
-    "nombre": "QUIRUVILCA",
+    "nombre": "Quiruvilca",
     "categoria": "I-4",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -188,7 +188,7 @@ export const visitas = [
   },
   {
     "codigo": "00005344",
-    "nombre": "CHAGUIN",
+    "nombre": "Chaguín",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -205,7 +205,7 @@ export const visitas = [
   },
   {
     "codigo": "00013577",
-    "nombre": "CACHULLA BAJA",
+    "nombre": "Cachulla Baja",
     "categoria": "I-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -222,7 +222,7 @@ export const visitas = [
   },
   {
     "codigo": "00005332",
-    "nombre": "HOSPITAL DE APOYO CESAR ABRAHAM VALLEJO MENDOZA",
+    "nombre": "Hospital de Apoyo César Abraham Vallejo Mendoza",
     "categoria": "II-1",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -239,7 +239,7 @@ export const visitas = [
   },
   {
     "codigo": "00013576",
-    "nombre": "HUARAN UNINGAMBAL",
+    "nombre": "Huaran Uningambal",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -256,7 +256,7 @@ export const visitas = [
   },
   {
     "codigo": "00005333",
-    "nombre": "CALIPUY",
+    "nombre": "Calipuy",
     "categoria": "I-3",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -273,7 +273,7 @@ export const visitas = [
   },
   {
     "codigo": "00005334",
-    "nombre": "PUNCHAYPAMPA",
+    "nombre": "Punchaypampa",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -290,7 +290,7 @@ export const visitas = [
   },
   {
     "codigo": "00017587",
-    "nombre": "OSAIGUE",
+    "nombre": "Osaigue",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -307,7 +307,7 @@ export const visitas = [
   },
   {
     "codigo": "00005338",
-    "nombre": "CENTRO DE SALUD CACHICADAN",
+    "nombre": "Centro de Salud Cachicadán",
     "categoria": "I-3",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -324,7 +324,7 @@ export const visitas = [
   },
   {
     "codigo": "00005346",
-    "nombre": "COCHAPAMPA",
+    "nombre": "Cochapampa",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -341,7 +341,7 @@ export const visitas = [
   },
   {
     "codigo": "00005337",
-    "nombre": "ANGASMARCA",
+    "nombre": "Angasmarca",
     "categoria": "I-4",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -358,7 +358,7 @@ export const visitas = [
   },
   {
     "codigo": "00005340",
-    "nombre": "SANTA CLARA DE TULPO",
+    "nombre": "Santa Clara de Tulpo",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -375,7 +375,7 @@ export const visitas = [
   },
   {
     "codigo": "00005339",
-    "nombre": "MOLLEBAMBA",
+    "nombre": "Mollebamba",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -392,7 +392,7 @@ export const visitas = [
   },
   {
     "codigo": "00017586",
-    "nombre": "LA YEGUADA",
+    "nombre": "La Yeguada",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",
@@ -409,7 +409,7 @@ export const visitas = [
   },
   {
     "codigo": "00005341",
-    "nombre": "MOLLEPATA",
+    "nombre": "Mollepata",
     "categoria": "I-2",
     "diresa": "LA LIBERTAD / LA LIBERTAD",
     "provincia": "Santiago de Chuco",

@@ -4,12 +4,15 @@ La web muestra 25 establecimientos en 15 días. Los filtros de provincia y día,
 
 La ficha organiza sus siete secciones en el mismo orden que el Excel. En **II. Validación de equipamiento informático**, cada sede parte con los 16 ambientes de la plantilla. Puedes quitar los que no existan y agregar otros con su nombre real. Al agregar un ambiente, se abre su formulario con los mismos campos de equipamiento. El Excel incluye los ambientes que siguen en la ficha.
 
-## Preparar una jornada sin conexión
+## Preparar el plan sin conexión
 
-1. Desde el teléfono y con internet, abre la URL HTTPS de la web en el navegador que usarás durante la visita. Pulsa **Guardar jornada sin conexión** y espera **Jornada guardada**. Si hubo un error, vuelve a intentarlo con señal.
-2. En OsmAnd, descarga el mapa de la zona y sus alrededores. Para cada tramo disponible, pulsa **Descargar ruta GPX** y abre el archivo con OsmAnd para importarlo. Consulta la [importación de GPX en OsmAnd](https://osmand.net/docs/user/personal/tracks/manage-tracks/?current-os=ios).
-3. Antes de salir, cierra la pestaña y el navegador. Activa el modo avión, apaga también el Wi-Fi y vuelve a pegar la **misma URL** en una pestaña nueva del mismo navegador. Puedes usar también **Ver jornada** y conservar su URL directa. Comprueba que puedas abrir **Ver detalle** y descargar cualquier GPX guardado.
-4. En carretera, abre el GPX importado en OsmAnd, selecciona **Seguir recorrido** en el menú de navegación y revisa tu posición en el mapa descargado. Consulta la [navegación por recorrido](https://osmand.net/docs/user/navigation/setup/gpx-navigation/?current-os=ios).
+1. Desde Chrome en Android y con internet, abre la URL HTTPS de la web. Pulsa **Guardar plan sin conexión** y espera **Plan guardado sin conexión**. El plan contiene las 15 jornadas, las 25 fichas, el GPX de destinos y las trazas disponibles. Si hay un error, reintenta con señal.
+2. Pulsa **Descargar los 25 destinos para OsmAnd**. Abre el archivo desde **Descargas** con OsmAnd e importa los puntos como favoritos. El grupo se llama **Equipo 2 de Trujillo**. Descarga por separado en OsmAnd el mapa que cubra los posibles puntos de partida y los caminos hasta las sedes. Consulta [Favoritos en OsmAnd](https://osmand.net/docs/user/personal/favorites/).
+3. En cada ficha, **Navegar con OsmAnd** explica cómo abrir el destino importado. También puedes copiar las coordenadas exactas y buscarlas en OsmAnd. Usa **Mi ubicación** como origen y el perfil de conducción con mapas sin conexión. La web no solicita tu ubicación. Consulta la [preparación de rutas en OsmAnd](https://www.osmand.net/docs/user/navigation/setup/route-navigation/).
+4. Antes de salir, cierra Chrome, activa el modo avión y apaga el Wi-Fi. Pega la **misma URL** en una pestaña nueva. Comprueba que puedas cambiar de jornada, abrir **Ver detalle** de Ventanas y descargar el GPX de destinos. Prueba también un enlace directo de **Ver jornada**.
+5. En OsmAnd, elige **Sanagorán** como origen manual y **Ventanas** como destino para simular la prueba. En campo cambia el origen a **Mi ubicación** con el GPS activo. Si el mapa no cubre el recorrido o le falta un camino, deja constancia del resultado.
+
+El archivo de destinos contiene 25 puntos GPX (`wpt`). Para seguir un recorrido fijo, usa **Descargar trazado GPX** en el tramo e impórtalo aparte. En OsmAnd elige **Seguir recorrido** para esa traza. Consulta la [navegación por recorrido](https://osmand.net/docs/user/navigation/setup/gpx-navigation/).
 
 La copia se guarda en el mismo navegador y dispositivo. Puedes usar una pestaña normal sin instalar la web. Si el navegador borra sus datos o desaloja el almacenamiento, vuelve a guardar la jornada. La ficha de consulta está disponible sin señal. El levantamiento colaborativo, la validación en campo y el Excel siguen usando su conexión habitual. **Cómo llegar** conserva el enlace externo a Google Maps.
 
@@ -17,7 +20,7 @@ El guardado requiere HTTPS o `http://127.0.0.1` para una prueba en la propia PC.
 
 ### Cronograma y trazas disponibles
 
-El orden de las 25 visitas de los 15 días procede de **Cronograma 15 días** en `source/BRECHAS TICS ZONA SIERRA_UPDATE - EQUIPO 2.xlsx`. Las jornadas 01 a 05 corresponden a Sánchez Carrión y 06 a 15 a Santiago de Chuco. Las 15 se pueden guardar.
+El orden de las 25 visitas de los 15 días coincide con **Cronograma 15 días** en `source/BRECHAS TICS ZONA SIERRA_UPDATE - EQUIPO 2.xlsx`. Los nombres y coordenadas siguen la tabla de destinos del Equipo 2 y se conservan los códigos RENIPRESS existentes. Las jornadas 01 a 05 corresponden a Sánchez Carrión y 06 a 15 a Santiago de Chuco.
 
 El archivo `source/CCSS Trujillo.kmz` y su copia en `source.zip` contienen 266 marcadores de establecimientos y ninguna traza de carretera. Quedan pendientes los tramos de los días **01, 02, 04, 05, 06, 09, 10, 12, 14 y 15**. El piloto es **Choquizonguillo → Puente Piedra**, día 02. En los días 03, 07, 08, 11 y 13 hay una sola visita y el cronograma no especifica un origen de salida.
 
@@ -36,7 +39,7 @@ El archivo `source/CCSS Trujillo.kmz` y su copia en `source.zip` contienen 266 m
    }
    ```
 
-3. Ejecuta `npm.cmd run build`, verifica el archivo en OsmAnd y publica la versión. Después de agregar o corregir un trazado, usa **Actualizar copia sin conexión** en los dispositivos que habían guardado esa jornada.
+3. Ejecuta `npm.cmd run build`, verifica el archivo en OsmAnd y publica la versión. Después de agregar o corregir un trazado, usa **Actualizar plan sin conexión** en los dispositivos que ya lo habían guardado.
 
 ## Ejecutar en la PC
 

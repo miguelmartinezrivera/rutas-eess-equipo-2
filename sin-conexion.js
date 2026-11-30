@@ -1,10 +1,20 @@
 export const cacheJornadas = 'eess-jornadas-v1';
 export const solicitudJornada = dia => new URL('/__jornadas/' + dia, location.origin).href;
+export const solicitudPlan = () => new URL('/__plan/equipo-2', location.origin).href;
+export const archivoDestinos = 'gpx/destinos-equipo-2.gpx';
 
-export async function leerJornadasGuardadas() {
+export async function leerPlanGuardado() {
+  if (!('caches' in globalThis)) return null;
+  const respuesta = await caches.match(solicitudPlan(), { cacheName: cacheJornadas });
+  return respuesta ? respuesta.json() : null;
+}
+
+export async function leerJornadasGuardadas(plan) {
   if (!('caches' in globalThis)) return new Map();
+  if (plan) return new Map(plan.jornadas.map(jornada => [jornada.dia, jornada]));
   const cache = await caches.open(cacheJornadas);
-  const guardadas = await Promise.all((await cache.keys()).map(async solicitud => {
+  const solicitudes = (await cache.keys()).filter(solicitud => new URL(solicitud.url).pathname.startsWith('/__jornadas/'));
+  const guardadas = await Promise.all(solicitudes.map(async solicitud => {
     const respuesta = await cache.match(solicitud);
     return respuesta?.json();
   }));
@@ -45,7 +55,7 @@ async function esperarControlador() {
   });
 }
 
-export async function guardarJornada(jornada) {
+async function enviarGuardado(mensaje) {
   const controlador = await esperarControlador();
   return new Promise((resolver, rechazar) => {
     const canal = new MessageChannel();
@@ -59,6 +69,14 @@ export async function guardarJornada(jornada) {
       if (data.error) rechazar(new Error(data.error));
       else resolver();
     };
-    controlador.postMessage({ accion: 'guardar-jornada', jornada }, [canal.port2]);
+    controlador.postMessage(mensaje, [canal.port2]);
   });
+}
+
+export function guardarJornada(jornada) {
+  return enviarGuardado({ accion: 'guardar-jornada', jornada });
+}
+
+export function guardarPlan(jornadas) {
+  return enviarGuardado({ accion: 'guardar-plan', jornadas });
 }
