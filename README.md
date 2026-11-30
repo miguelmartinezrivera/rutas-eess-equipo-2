@@ -4,6 +4,40 @@ La web muestra 25 establecimientos en 15 días. Los filtros de provincia y día,
 
 La ficha organiza sus siete secciones en el mismo orden que el Excel. En **II. Validación de equipamiento informático**, cada sede parte con los 16 ambientes de la plantilla. Puedes quitar los que no existan y agregar otros con su nombre real. Al agregar un ambiente, se abre su formulario con los mismos campos de equipamiento. El Excel incluye los ambientes que siguen en la ficha.
 
+## Preparar una jornada sin conexión
+
+1. Desde el teléfono y con internet, abre la URL HTTPS de la web en el navegador que usarás durante la visita. Pulsa **Guardar jornada sin conexión** y espera **Jornada guardada**. Si hubo un error, vuelve a intentarlo con señal.
+2. En OsmAnd, descarga el mapa de la zona y sus alrededores. Para cada tramo disponible, pulsa **Descargar ruta GPX** y abre el archivo con OsmAnd para importarlo. Consulta la [importación de GPX en OsmAnd](https://osmand.net/docs/user/personal/tracks/manage-tracks/?current-os=ios).
+3. Antes de salir, cierra la pestaña y el navegador. Activa el modo avión, apaga también el Wi-Fi y vuelve a pegar la **misma URL** en una pestaña nueva del mismo navegador. Puedes usar también **Ver jornada** y conservar su URL directa. Comprueba que puedas abrir **Ver detalle** y descargar cualquier GPX guardado.
+4. En carretera, abre el GPX importado en OsmAnd, selecciona **Seguir recorrido** en el menú de navegación y revisa tu posición en el mapa descargado. Consulta la [navegación por recorrido](https://osmand.net/docs/user/navigation/setup/gpx-navigation/?current-os=ios).
+
+La copia se guarda en el mismo navegador y dispositivo. Puedes usar una pestaña normal sin instalar la web. Si el navegador borra sus datos o desaloja el almacenamiento, vuelve a guardar la jornada. La ficha de consulta está disponible sin señal. El levantamiento colaborativo, la validación en campo y el Excel siguen usando su conexión habitual. **Cómo llegar** conserva el enlace externo a Google Maps.
+
+El guardado requiere HTTPS o `http://127.0.0.1` para una prueba en la propia PC. La IP local del router servida por HTTP desde otra máquina sirve para visualizar la web, pero los navegadores no habilitan allí el service worker.
+
+### Cronograma y trazas disponibles
+
+El orden de las 25 visitas de los 15 días procede de **Cronograma 15 días** en `source/BRECHAS TICS ZONA SIERRA_UPDATE - EQUIPO 2.xlsx`. Las jornadas 01 a 05 corresponden a Sánchez Carrión y 06 a 15 a Santiago de Chuco. Las 15 se pueden guardar.
+
+El archivo `source/CCSS Trujillo.kmz` y su copia en `source.zip` contienen 266 marcadores de establecimientos y ninguna traza de carretera. Quedan pendientes los tramos de los días **01, 02, 04, 05, 06, 09, 10, 12, 14 y 15**. El piloto es **Choquizonguillo → Puente Piedra**, día 02. En los días 03, 07, 08, 11 y 13 hay una sola visita y el cronograma no especifica un origen de salida.
+
+### Agregar una traza de carretera
+
+1. Guarda el GPX 1.1 de un recorrido real o enrutado por carretera en `gpx/`. Debe contener `trk`, `trkseg` y puntos distintos `trkpt`. Usa `wpt` solo para cruces, entradas o desvíos verificados. Un archivo con solo marcadores o una línea directa entre ubicaciones no representa la carretera.
+2. Agrega la traza en `jornadas.js`. Indica RENIPRESS de origen y destino en el orden del cronograma, el nombre del archivo sin directorio y la fuente concreta con fecha. Usa `propuesta` para una traza pendiente de campo y `validada` cuando el equipo haya comprobado el trazado. Ejemplo de estructura para el piloto cuando se tenga el archivo:
+
+   ```js
+   {
+     origen: '00005350',
+     destino: '00005351',
+     archivo: 'choquizonguillo-puente-piedra.gpx',
+     fuente: 'Registro del Equipo 2, fecha y responsable de la traza',
+     estado: 'propuesta'
+   }
+   ```
+
+3. Ejecuta `npm.cmd run build`, verifica el archivo en OsmAnd y publica la versión. Después de agregar o corregir un trazado, usa **Actualizar copia sin conexión** en los dispositivos que habían guardado esa jornada.
+
 ## Ejecutar en la PC
 
 Con Node.js 22.13 o superior, ejecuta desde la raíz del repositorio:

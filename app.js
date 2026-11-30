@@ -1,12 +1,20 @@
-import { visitas } from './datos.js';
-import { abrirConsolidado, abrirLevantamiento, iconoEquipo, textoAvance } from './levantamiento.js';
+import { abrirConsolidado, abrirLevantamiento, guardarArchivo, iconoEquipo, textoAvance } from './levantamiento.js';
+import { jornadas } from './jornadas.js';
+import { comprobarConexion, guardarJornada, leerJornadasGuardadas, registrarServicio } from './sin-conexion.js';
 
 const provincia = document.querySelector('#provincia');
 const dia = document.querySelector('#dia');
 const rutas = document.querySelector('#rutas');
 const detalle = document.querySelector('#detalle');
-const provincias = [...new Set(visitas.map(visita => visita.provincia))];
+const provincias = [...new Set(jornadas.flatMap(jornada => jornada.provincias))];
 const formatoDia = numero => String(numero).padStart(2, '0');
+const jornadaDirecta = Number(new URLSearchParams(location.search).get('jornada'));
+const estadoConexion = document.querySelector('#estado-conexion');
+const estadoJornada = document.querySelector('#estado-jornada');
+const compatible = 'serviceWorker' in navigator && 'caches' in globalThis;
+const guardando = new Set();
+let guardadas = new Map();
+let sinConexion = !navigator.onLine;
 
 function elemento(etiqueta, texto, clase) {
   const nodo = document.createElement(etiqueta);
@@ -17,10 +25,21 @@ function elemento(etiqueta, texto, clase) {
 
 for (const nombre of provincias) provincia.add(new Option(nombre, nombre));
 
+if (jornadaDirecta) {
+  document.querySelector('.filters').hidden = true;
+  const volver = elemento('a', 'Todas las jornadas', 'volver-jornadas');
+  volver.href = '/';
+  estadoConexion.before(volver);
+}
+
+function jornadasDisponibles() {
+  return sinConexion ? [...guardadas.values()].sort((a, b) => a.dia - b.dia) : jornadas;
+}
+
 function actualizarDias() {
   const anterior = dia.value;
   dia.length = 1;
-  const dias = new Set(visitas.filter(v => !provincia.value || v.provincia === provincia.value).map(v => v.dia));
+  const dias = new Set(jornadasDisponibles().filter(j => !provincia.value || j.provincias.includes(provincia.value)).map(j => j.dia));
   for (const numero of dias) dia.add(new Option('Día ' + formatoDia(numero), numero));
   if (dias.has(Number(anterior))) dia.value = anterior;
 }
@@ -34,7 +53,7 @@ function mostrarDetalle(visita) {
     ['Red', visita.red], ['Microred', visita.microred],
     ['Dirección', visita.direccion], ['Director del establecimiento', visita.director],
     ['Responsable de TI', visita.ti], ['HIS / PAC', visita.his],
-    ['Estado del levantamiento', textoAvance(visita.codigo) || visita.estado]
+    ['Estado del levantamiento', (!sinConexion && textoAvance(visita.codigo)) || visita.estado]
   ];
   const datos = document.querySelector('#datos');
   datos.replaceChildren();
@@ -46,12 +65,12 @@ function mostrarDetalle(visita) {
   detalle.showModal();
 }
 
-function tarjeta(visita) {
+function tarjeta(visita, indice) {
   const card = elemento('article', '', 'card');
   const titulo = elemento('div', '', 'estacion');
-  titulo.append(elemento('span', 'Día ' + formatoDia(visita.dia), 'dia'),
+  titulo.append(elemento('span', 'Visita ' + (indice + 1), 'dia'),
     elemento('h3', visita.nombre));
-  const progreso = textoAvance(visita.codigo);
+  const progreso = !sinConexion && textoAvance(visita.codigo);
   if (progreso) titulo.append(elemento('small', progreso, 'avance'));
   const acciones = elemento('div', '', 'acciones');
   const ver = elemento('button', 'Ver detalle', 'secundario');
@@ -66,33 +85,131 @@ function tarjeta(visita) {
   const registrar = elemento('button', 'Registrar levantamiento', 'secundario');
   registrar.type = 'button';
   registrar.addEventListener('click', () => abrirLevantamiento(visita));
-  acciones.append(ver, llegar, registrar);
+  acciones.append(ver, llegar);
+  if (!sinConexion) acciones.append(registrar);
   const equipos = elemento('button', '', 'secundario boton-consolidado');
   equipos.type = 'button';
   equipos.append(iconoEquipo('pc_actual'), elemento('span', 'Validación de equipos informáticos'));
   equipos.addEventListener('click', () => abrirConsolidado(visita));
   const accionesEstablecimiento = elemento('div', '', 'acciones-establecimiento');
-  accionesEstablecimiento.append(acciones, equipos);
+  accionesEstablecimiento.append(acciones);
+  if (!sinConexion) accionesEstablecimiento.append(equipos);
   card.append(titulo, accionesEstablecimiento);
   return card;
 }
 
-function renderizar() {
-  const visibles = visitas.filter(v => (!provincia.value || v.provincia === provincia.value) &&
-    (!dia.value || v.dia === Number(dia.value)));
-  document.querySelector('#resultado').textContent = visibles.length + (visibles.length === 1 ? ' establecimiento' : ' establecimientos');
-  rutas.replaceChildren();
-  for (const nombre of provincias) {
-    const grupo = visibles.filter(v => v.provincia === nombre);
-    if (!grupo.length) continue;
-    const seccion = elemento('section', '', 'grupo');
-    seccion.append(elemento('h2', nombre), ...grupo.map(tarjeta));
-    rutas.append(seccion);
+async function guardarEnDispositivo(jornada) {
+  guardando.add(jornada.dia);
+  estadoJornada.textContent = 'Guardando jornada ' + formatoDia(jornada.dia) + '…';
+  renderizar();
+  try {
+    await guardarJornada(jornada);
+    guardadas = await leerJornadasGuardadas();
+    if (!guardadas.has(jornada.dia)) throw new Error('No se encontró la copia guardada en el dispositivo.');
+    estadoJornada.textContent = 'Jornada guardada · Día ' + formatoDia(jornada.dia) + '.';
+  } catch (error) {
+    estadoJornada.textContent = 'Día ' + formatoDia(jornada.dia) + ' · ' + error.message + ' Puedes reintentar.';
+  } finally {
+    guardando.delete(jornada.dia);
+    renderizar();
   }
+}
+
+function listaTramos(jornada) {
+  const contenedor = elemento('div', '', 'tramos-jornada');
+  contenedor.append(elemento('h3', 'Tramos por carretera'));
+  if (!jornada.tramos.length) {
+    contenedor.append(elemento('p', 'Esta jornada tiene una visita. No hay tramos entre establecimientos.'));
+    return contenedor;
+  }
+  const lista = elemento('ol');
+  for (const tramo of jornada.tramos) {
+    const origen = jornada.visitas.find(v => v.codigo === tramo.origen);
+    const destino = jornada.visitas.find(v => v.codigo === tramo.destino);
+    const item = elemento('li');
+    item.append(elemento('strong', origen.nombre + ' → ' + destino.nombre));
+    if (tramo.archivo) {
+      const texto = tramo.estado === 'validada' ? 'Traza validada' : 'Trazado propuesto · Pendiente de validación en campo';
+      item.append(elemento('p', texto), elemento('p', 'Fuente: ' + tramo.fuente));
+      const descargar = elemento('a', 'Descargar ruta GPX', 'secundario enlace-gpx');
+      descargar.href = '/' + tramo.archivo + '?jornada=' + jornada.dia + (sinConexion ? '&guardada=1' : '');
+      descargar.download = tramo.archivo.split('/').at(-1);
+      const xml = jornada.gpx?.[tramo.archivo];
+      if (xml) descargar.addEventListener('click', evento => {
+        evento.preventDefault();
+        guardarArchivo(new Blob([xml], { type: 'application/gpx+xml' }), descargar.download);
+      });
+      item.append(descargar);
+    } else {
+      item.append(elemento('p', 'Ruta por validar', 'ruta-pendiente'));
+    }
+    lista.append(item);
+  }
+  contenedor.append(lista);
+  return contenedor;
+}
+
+function seccionJornada(jornada) {
+  const numero = formatoDia(jornada.dia);
+  const seccion = elemento('section', '', 'grupo jornada');
+  seccion.append(elemento('h2', 'Día ' + numero + ' · ' + jornada.provincias.join(' / ')));
+  const acciones = elemento('div', '', 'acciones-jornada');
+  const guardada = guardadas.has(jornada.dia);
+  if (guardada) acciones.append(elemento('span', 'Jornada guardada', 'jornada-guardada'));
+  if (!jornadaDirecta) {
+    const enlace = elemento('a', 'Ver jornada', 'secundario enlace-gpx');
+    enlace.href = '/?jornada=' + jornada.dia;
+    enlace.setAttribute('aria-label', 'Ver jornada del día ' + numero);
+    acciones.append(enlace);
+  }
+  if (!sinConexion && compatible) {
+    const ocupada = guardando.has(jornada.dia);
+    const guardar = elemento('button', ocupada ? 'Guardando…' :
+      guardada ? 'Actualizar copia sin conexión' : 'Guardar jornada sin conexión', 'secundario');
+    guardar.type = 'button';
+    guardar.disabled = ocupada;
+    guardar.addEventListener('click', () => guardarEnDispositivo(jornada));
+    acciones.append(guardar);
+  }
+  seccion.append(acciones, ...jornada.visitas.map(tarjeta), listaTramos(jornada));
+  return seccion;
+}
+
+function renderizar() {
+  const filtroDia = jornadaDirecta || Number(dia.value);
+  const visibles = jornadasDisponibles().filter(j => (!provincia.value || j.provincias.includes(provincia.value)) &&
+    (!filtroDia || j.dia === filtroDia));
+  const total = visibles.reduce((suma, j) => suma + j.visitas.length, 0);
+  estadoConexion.textContent = sinConexion ? 'Sin conexión. Se muestran las jornadas guardadas en este dispositivo.' :
+    compatible ? '' : 'Para guardar jornadas, abre esta web por HTTPS en un navegador compatible.';
+  document.querySelector('#resultado').textContent = !visibles.length && sinConexion ?
+    'No hay jornadas guardadas para esta selección.' : total + (total === 1 ? ' establecimiento' : ' establecimientos');
+  rutas.replaceChildren(...visibles.map(seccionJornada));
+}
+
+let comprobacion = 0;
+async function actualizarConexion() {
+  const turno = ++comprobacion;
+  const conectado = await comprobarConexion();
+  if (turno !== comprobacion) return;
+  sinConexion = !conectado;
+  try {
+    const locales = await leerJornadasGuardadas();
+    if (turno !== comprobacion) return;
+    guardadas = locales;
+  } catch {
+    estadoJornada.textContent = 'No se pudo leer el almacenamiento de jornadas de este navegador.';
+  }
+  actualizarDias();
+  renderizar();
 }
 
 provincia.addEventListener('change', () => { actualizarDias(); renderizar(); });
 dia.addEventListener('change', renderizar);
 document.addEventListener('avance-equipo', renderizar);
+window.addEventListener('online', actualizarConexion);
+window.addEventListener('offline', actualizarConexion);
+window.addEventListener('pageshow', actualizarConexion);
 actualizarDias();
 renderizar();
+if (compatible && navigator.onLine) registrarServicio().catch(() => {});

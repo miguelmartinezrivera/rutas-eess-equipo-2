@@ -247,7 +247,7 @@ async function descargarExcel(visita, estado) {
   }
 }
 
-function guardarArchivo(blob, nombre) {
+export function guardarArchivo(blob, nombre) {
   const url = URL.createObjectURL(blob);
   const enlace = nodo('a');
   enlace.href = url;

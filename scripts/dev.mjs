@@ -7,7 +7,7 @@ import { atenderCampo } from '../api/campo.js';
 const usarSupabase = process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY;
 const local = usarSupabase ? null : await (await import('../lib/campo-local.mjs')).abrirCampoLocal();
 
-const tipos = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
+const tipos = { html: 'text/html', css: 'text/css', js: 'text/javascript', gpx: 'application/gpx+xml' };
 const puerto = Number(process.env.PORT || 3000);
 const accesoRedLocal = process.env.EESS_LAN === '1';
 const servidor = createServer(async (req, res) => {
@@ -19,7 +19,10 @@ const servidor = createServer(async (req, res) => {
     return res.end('Página no encontrada');
   }
   const contenido = await readFile('dist/' + archivo);
-  res.writeHead(200, { 'Content-Type': tipos[archivo.split('.').at(-1)] + '; charset=utf-8' });
+  const headers = { 'Content-Type': tipos[archivo.split('.').at(-1)] + '; charset=utf-8' };
+  if (archivo === 'sw.js') headers['Cache-Control'] = 'no-cache';
+  if (archivo.endsWith('.gpx')) headers['Content-Disposition'] = 'attachment';
+  res.writeHead(200, headers);
   res.end(contenido);
 });
 

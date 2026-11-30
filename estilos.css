@@ -13,6 +13,22 @@ select{display:block;width:100%;margin-top:.3rem;background:white;border:1px sol
 #resultado,#contexto{color:#4a617a;font-size:.85rem}
 .grupo{margin-bottom:1.6rem}
 .grupo h2{font-size:1.35rem;margin:.65rem 0}
+.filters[hidden],.estado-conexion:empty{display:none}
+.estado-conexion,.guia-osmand,.tramos-jornada{border-radius:.65rem;padding:.7rem .85rem;background:#edf4fc}
+.estado-conexion{font-size:.9rem}
+.guia-osmand{margin:.85rem 0;color:#214970;font-size:.875rem}
+.guia-osmand p,.tramos-jornada p{margin:.35rem 0 0}
+.volver-jornadas{color:#174e8b;font-weight:700}
+.jornada{border-top:1px solid #c8d9ed;padding-top:.6rem}
+.acciones-jornada{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin-bottom:.6rem}
+.acciones-jornada button,.enlace-gpx{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .7rem;
+  border-radius:.5rem;font-size:.875rem}
+.jornada-guardada{padding:.3rem .65rem;border-radius:.4rem;background:#eaf6ed;color:#195e42;font-weight:700;font-size:.85rem}
+.tramos-jornada{margin:.7rem 0;font-size:.875rem}
+.tramos-jornada ol{margin:.4rem 0 0;padding-inline-start:1.4rem}
+.tramos-jornada li+li{margin-top:.7rem}
+.tramos-jornada .enlace-gpx{margin-top:.45rem}
+.ruta-pendiente{color:#74500c;font-weight:700}
 .card{align-items:center;justify-content:space-between;background:white;border:1px solid #d9e3ee;border-radius:.75rem;padding:.8rem;margin-bottom:.55rem}
 .estacion{min-width:0}
 .dia{color:#215b98;font-size:.75rem;font-weight:750}
