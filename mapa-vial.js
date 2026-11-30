@@ -14,6 +14,7 @@ let actual;
 let cargarRed;
 let mapaActivo;
 let cerrarMapa;
+let solicitudRuta;
 
 async function redGuardada(clave) {
   if (clave !== mapaActivo) {
@@ -29,25 +30,54 @@ async function redGuardada(clave) {
   return cargarRed;
 }
 
-function posicionActual() {
+function posicionActual(signal) {
   return new Promise((resolver, rechazar) => {
-    if (!navigator.geolocation) {
+    const geolocalizacion = navigator.geolocation;
+    if (!geolocalizacion) {
       rechazar(new Error('El GPS no está disponible aquí. Elige un establecimiento como origen.'));
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (coords.accuracy > 1500) {
-          rechazar(new Error('La ubicación es imprecisa. Vuelve a intentar con vista al cielo o elige un establecimiento como origen.'));
-        } else {
-          resolver([coords.latitude, coords.longitude]);
-        }
-      },
-      error => rechazar(new Error(error.code === 1 ?
-        'Activa el permiso de ubicación para Chrome o elige un establecimiento como origen.' :
-        'No se pudo obtener el GPS. Vuelve a intentar o elige un establecimiento como origen.')),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
-    );
+    const esperaGps = 25000;
+    let escucha;
+    let mejor;
+    let terminada = false;
+    function terminar(error, ubicacion) {
+      if (terminada) return;
+      terminada = true;
+      clearTimeout(reloj);
+      if (escucha !== undefined) geolocalizacion.clearWatch(escucha);
+      signal.removeEventListener('abort', cancelar);
+      if (error) rechazar(error);
+      else resolver(ubicacion);
+    }
+    function cancelar() {
+      terminar(signal.reason);
+    }
+    const reloj = setTimeout(() => {
+      if (mejor?.precision <= 750) {
+        terminar(null, mejor);
+      } else {
+        const mensaje = mejor ? 'El GPS aún no es lo bastante preciso.' : 'No se obtuvo una ubicación a tiempo.';
+        terminar(new Error(mensaje + ' Vuelve a intentar al aire libre o elige un establecimiento como origen.'));
+      }
+    }, esperaGps);
+    signal.addEventListener('abort', cancelar, { once: true });
+    function recibirPosicion({ coords }) {
+      const ubicacion = { salida: [coords.latitude, coords.longitude], precision: coords.accuracy };
+      if (!mejor || ubicacion.precision < mejor.precision) mejor = ubicacion;
+      if (ubicacion.precision <= 250) terminar(null, ubicacion);
+    }
+    function recibirError(error) {
+      if (error.code === 1) {
+        terminar(new Error('Activa el permiso de ubicación precisa para Chrome o elige un establecimiento como origen.'));
+      }
+    }
+    try {
+      escucha = geolocalizacion.watchPosition(recibirPosicion, recibirError,
+        { enableHighAccuracy: true, timeout: esperaGps, maximumAge: 0 });
+    } catch {
+      terminar(new Error('Chrome no pudo iniciar el GPS. Elige un establecimiento como origen.'));
+    }
   });
 }
 
@@ -65,23 +95,36 @@ export function abrirMapaVial(visita, clave, visitas) {
 
 dialogo.addEventListener('close', () => {
   if (dialogo.open) return;
+  solicitudRuta?.abort();
   actual = undefined;
   cerrarMapa?.();
   cerrarMapa = undefined;
 });
 
+origen.addEventListener('change', () => {
+  solicitudRuta?.abort();
+  solicitudRuta = undefined;
+  visual.hidden = true;
+  cerrarMapa?.();
+  cerrarMapa = undefined;
+  calcular.disabled = !actual?.clave;
+  if (actual?.clave) estado.textContent = 'Pulsa «Calcular ruta» con el origen seleccionado.';
+});
+
 calcular.addEventListener('click', async () => {
-  const turno = actual = { ...actual };
-  const manual = turno.visitas.find(v => v.codigo === origen.value);
-  const destino = gps(turno.visita.gps);
+  if (!actual?.clave) return;
+  const { visita, clave, visitas } = actual;
+  const solicitud = solicitudRuta = new AbortController();
+  const manual = visitas.find(v => v.codigo === origen.value);
+  const destino = gps(visita.gps);
   calcular.disabled = true;
-  estado.textContent = manual ? 'Calculando ruta…' : 'Obteniendo ubicación…';
+  estado.textContent = manual ? 'Calculando ruta…' : 'Buscando GPS. Puedes elegir otro origen sin esperar.';
   try {
-    const [salida, { datos, red }] = await Promise.all([
-      manual ? gps(manual.gps) : posicionActual(),
-      redGuardada(turno.clave)
+    const [{ salida, precision }, { datos, red }] = await Promise.all([
+      manual ? { salida: gps(manual.gps) } : posicionActual(solicitud.signal),
+      redGuardada(clave)
     ]);
-    if (actual !== turno || !dialogo.open) return;
+    if (solicitud.signal.aborted || !dialogo.open) return;
     const ruta = calcularRuta(red, salida, destino);
     cerrarMapa?.();
     visual.hidden = false;
@@ -90,16 +133,18 @@ calcular.addEventListener('click', async () => {
       ' El acceso final está a unos ' + Math.round(ruta.separacionDestino) + ' m del camino cartografiado.' : '';
     const salidaSeparada = ruta.separacionOrigen > 60 ?
       ' El recorrido empieza en un camino a unos ' + Math.round(ruta.separacionOrigen) + ' m del origen.' : '';
-    estado.textContent = (manual?.nombre ?? 'Mi ubicación') + ' → ' + turno.visita.nombre + ' · ' +
-      km.format(ruta.metros / 1000) + ' km por caminos cartografiados.' + salidaSeparada + separacion;
+    const avisoGps = precision > 100 ? ' Precisión estimada del GPS: ' + Math.round(precision) + ' m.' : '';
+    estado.textContent = (manual?.nombre ?? 'Mi ubicación') + ' → ' + visita.nombre + ' · ' +
+      km.format(ruta.metros / 1000) + ' km por caminos cartografiados.' + salidaSeparada + separacion + avisoGps;
   } catch (error) {
-    if (actual !== turno || !dialogo.open) return;
+    if (solicitud.signal.aborted || !dialogo.open) return;
     visual.hidden = true;
     cerrarMapa?.();
     cerrarMapa = undefined;
     estado.textContent = error.message;
   } finally {
-    if (actual === turno && dialogo.open) calcular.disabled = false;
+    solicitud.abort();
+    if (solicitudRuta === solicitud && dialogo.open) calcular.disabled = false;
   }
 });
 
