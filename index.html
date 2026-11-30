@@ -19,14 +19,15 @@
 <p id="estado-jornada" class="estado-conexion" role="status"></p>
 <aside class="guia-osmand" aria-labelledby="titulo-plan">
 <h2 id="titulo-plan">Plan sin conexión y navegación con OsmAnd</h2>
-<p>Guarda las 15 jornadas y sus fichas. En OsmAnd, descarga el mapa que cubra los caminos entre los establecimientos y los posibles puntos de partida. Importa el GPX de destinos antes de salir.</p>
+<p>Guarda las 15 jornadas, sus fichas y el mapa de caminos del Equipo 2. Luego podrás calcular una ruta dentro de la web desde el GPS hasta cualquiera de las 25 sedes.</p>
 <div class="acciones-jornada">
 <button id="guardar-plan" class="primario" type="button" hidden>Guardar plan sin conexión</button>
 <a id="descargar-destinos" class="secundario enlace-gpx" href="/gpx/destinos-equipo-2.gpx" download>Descargar los 25 destinos para OsmAnd</a>
 <span id="indicador-plan" class="jornada-guardada" role="status" hidden>Plan guardado sin conexión</span>
 </div>
 <p id="estado-plan" class="estado-plan" role="status"></p>
-<p>Para calcular una ruta nueva, selecciona el destino importado en OsmAnd y usa «Mi ubicación» como origen. Para seguir un trazado fijo, abre el GPX de ese tramo y elige «Seguir recorrido».</p>
+<p id="estado-mapa" class="estado-plan" role="status"></p>
+<p>El GPX sigue disponible para usarlo con el mapa descargado en OsmAnd.</p>
 </aside>
 <p id="resultado" role="status"></p>
 <div id="rutas"></div>
@@ -36,6 +37,22 @@
 <h2 id="titulo-detalle"></h2>
 <dl id="datos"></dl>
 <div id="navegacion-osmand" class="guia-osmand"></div>
+</dialog>
+<dialog id="dialogo-mapa" aria-labelledby="titulo-mapa">
+<div class="dialog-head"><h2 id="titulo-mapa"></h2><form method="dialog"><button class="close" aria-label="Cerrar mapa">×</button></form></div>
+<label>Origen <select id="origen-ruta"></select></label>
+<button id="calcular-ruta" class="primario enlace-gpx" type="button">Calcular ruta</button>
+<p id="estado-ruta" role="status"></p>
+<div id="visual-ruta" hidden>
+  <canvas id="mapa-ruta" role="img" aria-label="Mapa del recorrido calculado con el origen verde y el destino naranja"></canvas>
+  <div class="acciones-jornada">
+    <button id="acercar-ruta" class="secundario" type="button" aria-label="Acercar mapa">+</button>
+    <button id="alejar-ruta" class="secundario" type="button" aria-label="Alejar mapa">−</button>
+    <button id="centrar-ruta" class="secundario" type="button">Centrar ruta</button>
+  </div>
+  <p class="leyenda-mapa"><span>Origen</span><span>Destino</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a></p>
+  <p class="contexto-ficha">Recorrido calculado con los caminos del mapa guardado. Comprueba el estado de la vía en campo.</p>
+</div>
 </dialog>
 <dialog id="dialogo-campo" aria-labelledby="titulo-campo">
 <div class="dialog-head"><h2 id="titulo-campo"></h2><form method="dialog"><button class="close" aria-label="Cerrar levantamiento">×</button></form></div>

@@ -6,6 +6,16 @@ La ficha organiza sus siete secciones en el mismo orden que el Excel. En **II. V
 
 ## Preparar el plan sin conexión
 
+### Ver el recorrido dentro de la web
+
+1. Con internet, pulsa **Guardar plan sin conexión** o **Actualizar plan sin conexión** y espera **Mapa de caminos guardado**. La descarga incluye la red de carretera entre Trujillo y las sedes del Equipo 2. La cobertura se limita al mapa descargado.
+2. Abre cualquier ficha y pulsa **Cómo llegar sin conexión**. Con **Mi ubicación (GPS)**, concede permiso de ubicación cuando Chrome lo pida. También puedes elegir otro establecimiento como origen manual. La web calcula y dibuja la ruta en el dispositivo.
+3. Para probar en el teléfono, cierra Chrome y vuelve a abrir la misma URL en modo avión con el Wi-Fi apagado. Selecciona **Ventanas** como destino y **Sanagorán** como origen. Prueba el GPS por separado en un punto dentro de la zona.
+
+El mapa muestra un recorrido orientativo por los caminos cartografiados. Considera los sentidos de circulación, accesos marcados y restricciones de giro con nodo de paso. La vista muestra el recorrido y la distancia. La señalización, los cierres recientes y las restricciones que no figuren en los datos se comprueban en campo.
+
+### Usar OsmAnd como alternativa
+
 1. Desde Chrome en Android y con internet, abre la URL HTTPS de la web. Pulsa **Guardar plan sin conexión** y espera **Plan guardado sin conexión**. El plan contiene las 15 jornadas, las 25 fichas, el GPX de destinos y las trazas disponibles. Si hay un error, reintenta con señal.
 2. Pulsa **Descargar los 25 destinos para OsmAnd**. Abre el archivo desde **Descargas** con OsmAnd e importa los puntos como favoritos. El grupo se llama **Equipo 2 de Trujillo**. Descarga por separado en OsmAnd el mapa que cubra los posibles puntos de partida y los caminos hasta las sedes. Consulta [Favoritos en OsmAnd](https://osmand.net/docs/user/personal/favorites/).
 3. En cada ficha, **Navegar con OsmAnd** explica cómo abrir el destino importado. También puedes copiar las coordenadas exactas y buscarlas en OsmAnd. Usa **Mi ubicación** como origen y el perfil de conducción con mapas sin conexión. La web no solicita tu ubicación. Consulta la [preparación de rutas en OsmAnd](https://www.osmand.net/docs/user/navigation/setup/route-navigation/).
@@ -23,6 +33,20 @@ El guardado requiere HTTPS o `http://127.0.0.1` para una prueba en la propia PC.
 El orden de las 25 visitas de los 15 días coincide con **Cronograma 15 días** en `source/BRECHAS TICS ZONA SIERRA_UPDATE - EQUIPO 2.xlsx`. Los nombres y coordenadas siguen la tabla de destinos del Equipo 2 y se conservan los códigos RENIPRESS existentes. Las jornadas 01 a 05 corresponden a Sánchez Carrión y 06 a 15 a Santiago de Chuco.
 
 El archivo `source/CCSS Trujillo.kmz` y su copia en `source.zip` contienen 266 marcadores de establecimientos y ninguna traza de carretera. Quedan pendientes los tramos de los días **01, 02, 04, 05, 06, 09, 10, 12, 14 y 15**. El piloto es **Choquizonguillo → Puente Piedra**, día 02. En los días 03, 07, 08, 11 y 13 hay una sola visita y el cronograma no especifica un origen de salida.
+
+### Actualizar el mapa de caminos
+
+El mapa descargable en `navegacion/red-equipo-2.json` es un extracto de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distribuido bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). El JSON incluye la fecha de corte de los datos y los límites de cobertura. El portal de origen fue [Overpass de VK Maps](https://maps.mail.ru/osm/tools/overpass/). El extracto contiene geometría de vías de conducción y relaciones de giro. Se simplifica la geometría conservando las intersecciones y los nodos de giro.
+
+Para regenerarlo, guarda el resultado de esta consulta Overpass en `source/caminos-osm-equipo2.json` y ejecuta `node scripts/preparar-mapa.mjs`, seguido de `npm.cmd run build`.
+
+```text
+[out:json][timeout:45];
+way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"](-8.54,-79.16,-7.58,-77.79)->.v;
+.v out geom;
+rel(bw.v)["type"~"^restriction"];
+out body;
+```
 
 ### Agregar una traza de carretera
 

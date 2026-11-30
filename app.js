@@ -1,5 +1,6 @@
 import { abrirConsolidado, abrirLevantamiento, guardarArchivo, iconoEquipo, textoAvance } from './levantamiento.js';
 import { jornadas } from './jornadas.js';
+import { abrirMapaVial } from './mapa-vial.js';
 import { archivoDestinos, comprobarConexion, guardarJornada, guardarPlan, leerJornadasGuardadas, leerPlanGuardado,
   registrarServicio } from './sin-conexion.js';
 
@@ -13,6 +14,7 @@ const jornadaDirecta = Number(new URLSearchParams(location.search).get('jornada'
 const estadoConexion = document.querySelector('#estado-conexion');
 const estadoJornada = document.querySelector('#estado-jornada');
 const estadoPlan = document.querySelector('#estado-plan');
+const estadoMapa = document.querySelector('#estado-mapa');
 const botonPlan = document.querySelector('#guardar-plan');
 const indicadorPlan = document.querySelector('#indicador-plan');
 const enlaceDestinos = document.querySelector('#descargar-destinos');
@@ -59,6 +61,16 @@ function descargarDestinos(evento) {
   }
 }
 
+function botonRutaLocal(visita) {
+  const boton = elemento('button', 'Cómo llegar sin conexión', 'secundario');
+  boton.type = 'button';
+  boton.addEventListener('click', () => {
+    const plan = planGuardado?.jornadas ?? jornadas;
+    abrirMapaVial(visita, planGuardado?.mapa, plan.flatMap(jornada => jornada.visitas));
+  });
+  return boton;
+}
+
 function prepararDestino(visita) {
   const panel = document.querySelector('#navegacion-osmand');
   const coordenadas = elemento('input');
@@ -92,7 +104,7 @@ function prepararDestino(visita) {
     guia.append(enlace);
   }
   const acciones = elemento('div', '', 'acciones-jornada');
-  acciones.append(copiar);
+  acciones.append(botonRutaLocal(visita), copiar);
   panel.replaceChildren(etiqueta, acciones, estado, guia);
 }
 
@@ -138,7 +150,7 @@ function tarjeta(visita, indice) {
   const registrar = elemento('button', 'Registrar levantamiento', 'secundario');
   registrar.type = 'button';
   registrar.addEventListener('click', () => abrirLevantamiento(visita));
-  acciones.append(ver, llegar);
+  acciones.append(ver, llegar, botonRutaLocal(visita));
   if (!sinConexion) acciones.append(registrar);
   const equipos = elemento('button', '', 'secundario boton-consolidado');
   equipos.type = 'button';
@@ -170,12 +182,12 @@ async function guardarEnDispositivo(jornada) {
 
 async function guardarPlanCompleto() {
   guardandoPlan = true;
-  estadoPlan.textContent = 'Guardando las 15 jornadas y el GPX de destinos…';
+  estadoPlan.textContent = 'Guardando las jornadas, el GPX de destinos y el mapa de caminos…';
   renderizar();
   try {
     await guardarPlan(jornadas);
     const plan = await leerPlanGuardado();
-    if (!plan) throw new Error('No se encontró la copia en el dispositivo.');
+    if (!plan?.mapa) throw new Error('No se encontró el mapa en el plan guardado.');
     guardadas = await leerJornadasGuardadas(plan);
     planGuardado = plan;
     estadoPlan.textContent = '';
@@ -256,6 +268,8 @@ function renderizar() {
   botonPlan.disabled = guardandoPlan;
   botonPlan.textContent = guardandoPlan ? 'Guardando plan…' : planGuardado ? 'Actualizar plan sin conexión' : 'Guardar plan sin conexión';
   indicadorPlan.hidden = !planGuardado;
+  estadoMapa.textContent = planGuardado ? (planGuardado.mapa ? 'Mapa de caminos guardado.' :
+    'Actualiza el plan con internet para añadir el mapa de caminos.') : '';
   enlaceDestinos.hidden = sinConexion && !planGuardado;
   enlaceDestinos.href = '/' + archivoDestinos;
   estadoConexion.textContent = sinConexion ? (planGuardado ? 'Sin conexión. Puedes consultar las 15 jornadas guardadas.' :

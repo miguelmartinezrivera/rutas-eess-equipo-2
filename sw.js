@@ -1,4 +1,6 @@
-import { archivoDestinos, cacheJornadas, leerJornadasGuardadas, leerPlanGuardado, solicitudJornada, solicitudPlan } from './sin-conexion.js';
+import { archivoDestinos, archivoMapa, cacheJornadas, leerJornadasGuardadas, leerPlanGuardado, solicitudJornada,
+  solicitudPlan } from './sin-conexion.js';
+import { comprobarMapa } from './ruta-local.js';
 
 const prefijoWeb = 'eess-web-';
 const cacheWeb = prefijoWeb + VERSION_WEB;
@@ -57,16 +59,27 @@ async function guardarDatos(solicitud, datos) {
 
 async function guardarPlan(jornadas) {
   await prepararGuardado();
-  const [destinos, copias] = await Promise.all([
+  const claveMapa = '/__mapas/' + VERSION_MAPA;
+  const [destinos, copias, respuestaMapa] = await Promise.all([
     obtenerGpx(archivoDestinos),
-    Promise.all(jornadas.map(descargarJornada))
+    Promise.all(jornadas.map(descargarJornada)),
+    fetch('/' + archivoMapa, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(80000) })
   ]);
   const puntos = destinos.match(/<(?:\w+:)?wpt\s/g) ?? [];
   if (!/<(?:\w+:)?gpx\b/.test(destinos) || puntos.length !== 25 || copias.length !== 15 ||
       copias.reduce((total, jornada) => total + jornada.visitas.length, 0) !== puntos.length) {
     throw new Error('El plan o el GPX de destinos está incompleto.');
   }
-  await guardarDatos(solicitudPlan(), { jornadas: copias, destinos });
+  if (!respuestaMapa.ok) throw new Error('No se pudo descargar la red de caminos.');
+  const bytesMapa = await respuestaMapa.arrayBuffer();
+  const huella = new Uint8Array(await crypto.subtle.digest('SHA-256', bytesMapa));
+  const version = Array.from(huella.slice(0, 10), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (version !== VERSION_MAPA || !comprobarMapa(JSON.parse(new TextDecoder().decode(bytesMapa)))) {
+    throw new Error('El mapa recibido está incompleto o pertenece a otra versión. Recarga la web y vuelve a intentar.');
+  }
+  const cache = await caches.open(cacheJornadas);
+  await cache.put(claveMapa, new Response(bytesMapa, { headers: { 'Content-Type': 'application/json' } }));
+  await guardarDatos(solicitudPlan(), { jornadas: copias, destinos, mapa: claveMapa });
 }
 
 async function guardarJornada(jornada) {

@@ -3,13 +3,13 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { DOMImplementation, DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { build } from 'esbuild';
 import { jornadas, trazas } from '../jornadas.js';
-import { archivoDestinos } from '../sin-conexion.js';
+import { archivoDestinos, archivoMapa } from '../sin-conexion.js';
 
 const estaticos = ['index.html', 'estilos.css', 'datos.js', 'app.js', 'levantamiento.js', 'campos.js',
-  'jornadas.js', 'sin-conexion.js'];
+  'jornadas.js', 'sin-conexion.js', 'mapa-vial.js', 'ruta-local.js'];
 const archivosWeb = [...estaticos, 'ficha-react.js'];
 const archivosGpx = [...new Set(trazas.map(traza => 'gpx/' + traza.archivo))];
-export const publicFiles = [...archivosWeb, ...archivosGpx, archivoDestinos, 'sw.js'];
+export const publicFiles = [...archivosWeb, ...archivosGpx, archivoDestinos, archivoMapa, 'sw.js'];
 
 const tramos = jornadas.flatMap(jornada => jornada.tramos);
 const asignados = new Set();
@@ -72,8 +72,9 @@ for (const visita of jornadas.flatMap(jornada => jornada.visitas)) {
 const gpxDestinos = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(destinos);
 
 await mkdir('dist/gpx', { recursive: true });
+await mkdir('dist/navegacion', { recursive: true });
 await Promise.all([
-  ...[...estaticos, ...archivosGpx].map(file => copyFile(file, `dist/${file}`)),
+  ...[...estaticos, ...archivosGpx, archivoMapa].map(file => copyFile(file, `dist/${file}`)),
   writeFile('dist/' + archivoDestinos, gpxDestinos),
   build({
     entryPoints: ['ficha-react.jsx'],
@@ -88,10 +89,13 @@ await Promise.all([
 const hash = createHash('sha256');
 for (const archivo of [...archivosWeb, ...archivosGpx, archivoDestinos]) hash.update(await readFile('dist/' + archivo));
 hash.update(await readFile('sw.js'));
+const versionMapa = createHash('sha256').update(await readFile('dist/' + archivoMapa)).digest('hex').slice(0, 20);
+hash.update(versionMapa);
 await build({
   entryPoints: ['sw.js'],
   outfile: 'dist/sw.js',
   bundle: true,
   format: 'iife',
-  define: { VERSION_WEB: JSON.stringify(hash.digest('hex').slice(0, 16)), ARCHIVOS_WEB: JSON.stringify(archivosWeb) }
+  define: { VERSION_WEB: JSON.stringify(hash.digest('hex').slice(0, 16)), VERSION_MAPA: JSON.stringify(versionMapa),
+    ARCHIVOS_WEB: JSON.stringify(archivosWeb) }
 });

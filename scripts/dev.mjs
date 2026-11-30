@@ -7,7 +7,7 @@ import { atenderCampo } from '../api/campo.js';
 const usarSupabase = process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY;
 const local = usarSupabase ? null : await (await import('../lib/campo-local.mjs')).abrirCampoLocal();
 
-const tipos = { html: 'text/html', css: 'text/css', js: 'text/javascript', gpx: 'application/gpx+xml' };
+const tipos = { html: 'text/html', css: 'text/css', js: 'text/javascript', gpx: 'application/gpx+xml', json: 'application/json' };
 const puerto = Number(process.env.PORT || 3000);
 const accesoRedLocal = process.env.EESS_LAN === '1';
 const servidor = createServer(async (req, res) => {

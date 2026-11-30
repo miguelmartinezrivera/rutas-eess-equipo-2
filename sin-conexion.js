@@ -2,10 +2,20 @@ export const cacheJornadas = 'eess-jornadas-v1';
 export const solicitudJornada = dia => new URL('/__jornadas/' + dia, location.origin).href;
 export const solicitudPlan = () => new URL('/__plan/equipo-2', location.origin).href;
 export const archivoDestinos = 'gpx/destinos-equipo-2.gpx';
+export const archivoMapa = 'navegacion/red-equipo-2.json';
 
 export async function leerPlanGuardado() {
   if (!('caches' in globalThis)) return null;
   const respuesta = await caches.match(solicitudPlan(), { cacheName: cacheJornadas });
+  if (!respuesta) return null;
+  const plan = await respuesta.json();
+  if (plan.mapa && !await caches.match(plan.mapa, { cacheName: cacheJornadas })) delete plan.mapa;
+  return plan;
+}
+
+export async function leerMapaGuardado(clave) {
+  if (!clave) return null;
+  const respuesta = await caches.match(clave, { cacheName: cacheJornadas });
   return respuesta ? respuesta.json() : null;
 }
 
@@ -62,7 +72,7 @@ async function enviarGuardado(mensaje) {
     const espera = setTimeout(() => {
       canal.port1.close();
       rechazar(new Error('El guardado tardó demasiado. Vuelve a intentarlo con señal.'));
-    }, 35000);
+    }, mensaje.accion === 'guardar-plan' ? 100000 : 35000);
     canal.port1.onmessage = ({ data }) => {
       clearTimeout(espera);
       canal.port1.close();

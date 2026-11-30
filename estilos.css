@@ -25,6 +25,17 @@ select{display:block;width:100%;margin-top:.3rem;background:white;border:1px sol
 #navegacion-osmand label{display:block;font-weight:700}
 #navegacion-osmand input{display:block;width:100%;min-height:44px;margin-top:.3rem;padding:.45rem;
   border:1px solid #a7b9cd;border-radius:.5rem;font:inherit;font-size:1rem;color:#13283d;background:white}
+#dialogo-mapa{width:min(100% - 1.5rem,48rem)}
+#dialogo-mapa h2{margin:0}
+#dialogo-mapa label{display:block;margin:.8rem 0;font-weight:700}
+#estado-ruta{font-size:.9rem}
+#mapa-ruta{display:block;width:100%;height:clamp(15rem,49dvh,28rem);border:1px solid #bbcdd8;
+  border-radius:.6rem;background:#f1f4ee;touch-action:none;cursor:grab}
+#visual-ruta .acciones-jornada{margin-top:.55rem}
+.leyenda-mapa{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;font-size:.76rem}
+.leyenda-mapa span::before{content:'';display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-inline-end:.3rem;background:#167145}
+.leyenda-mapa span+span::before{background:#a84513}
+.leyenda-mapa a{color:#174e8b}
 .guia-osmand p,.tramos-jornada p{margin:.35rem 0 0}
 .volver-jornadas{color:#174e8b;font-weight:700}
 .jornada{border-top:1px solid #c8d9ed;padding-top:.6rem}
